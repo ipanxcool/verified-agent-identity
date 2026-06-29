@@ -9,29 +9,19 @@ class DidsFileStorage extends FileStorage {
   }
 
   async save({ did, publicKeyHex, isDefault = false }) {
-    const entries = await this.readFile();
-
-    // If setting this as default, unset all other defaults
     if (isDefault) {
+      const entries = await this.readFile();
       entries.forEach((entry) => {
         entry.isDefault = false;
       });
+      await this.writeFile(entries);
     }
 
-    const index = entries.findIndex((entry) => entry.did === did);
-
-    if (index >= 0) {
-      entries[index] = { did, publicKeyHex, isDefault };
-    } else {
-      entries.push({ did, publicKeyHex, isDefault });
-    }
-
-    await this.writeFile(entries);
+    await this.upsert({ did, publicKeyHex, isDefault }, "did");
   }
 
   async find(did) {
-    const entries = await this.readFile();
-    return entries.find((entry) => entry.did === did);
+    return this.findBy("did", did);
   }
 
   async getDefault() {

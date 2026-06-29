@@ -30,6 +30,36 @@ class FileStorage {
     await fs.writeFile(tempPath, json, "utf-8");
     await fs.rename(tempPath, this.filePath);
   }
+
+  async upsert(entry, keyField) {
+    const entries = await this.readFile();
+    const index = entries.findIndex((e) => e[keyField] === entry[keyField]);
+
+    if (index >= 0) {
+      entries[index] = entry;
+    } else {
+      entries.push(entry);
+    }
+
+    await this.writeFile(entries);
+  }
+
+  async findBy(keyField, value) {
+    const entries = await this.readFile();
+    return entries.find((e) => e[keyField] === value);
+  }
+
+  async deleteBy(keyField, value) {
+    const entries = await this.readFile();
+    const filtered = entries.filter((e) => e[keyField] !== value);
+
+    if (filtered.length < entries.length) {
+      await this.writeFile(filtered);
+      return true;
+    }
+
+    return false;
+  }
 }
 
 module.exports = { FileStorage };
