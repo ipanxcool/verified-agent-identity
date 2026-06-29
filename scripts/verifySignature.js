@@ -27,10 +27,24 @@ async function main() {
     // Create DID resolver that fetches from remote resolver
     const resolveDIDDocument = {
       resolve: async (did) => {
+        const DID_FORMAT = /^did:[a-zA-Z0-9]+:[a-zA-Z0-9:._-]+$/;
+        if (!DID_FORMAT.test(did)) {
+          throw new Error(`Invalid DID format: ${did}`);
+        }
+
         const resp = await fetch(
-          `https://resolver.privado.id/1.0/identifiers/${did}`,
+          `https://resolver.privado.id/1.0/identifiers/${encodeURIComponent(did)}`,
         );
+        if (!resp.ok) {
+          throw new Error(
+            `DID resolution failed (HTTP ${resp.status}): ${did}`,
+          );
+        }
+
         const didResolutionRes = await resp.json();
+        if (!didResolutionRes.didDocument) {
+          throw new Error(`DID resolution returned no document for: ${did}`);
+        }
         return didResolutionRes;
       },
     };
@@ -55,6 +69,9 @@ async function main() {
       );
       process.exit(1);
     }
+
+    // Consume the challenge to prevent replay attacks
+    await challengeStorage.delete(args.did);
 
     outputSuccess("Signature verified successfully");
   } catch (error) {
