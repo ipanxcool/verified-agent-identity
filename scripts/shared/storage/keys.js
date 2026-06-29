@@ -11,21 +11,11 @@ class KeysFileStorage extends FileStorage {
   }
 
   async importKey(args) {
-    const keys = await this.readFile();
-    const index = keys.findIndex((entry) => entry.alias === args.alias);
-
-    if (index >= 0) {
-      keys[index].privateKeyHex = args.key;
-    } else {
-      keys.push({ alias: args.alias, privateKeyHex: args.key });
-    }
-
-    await this.writeFile(keys);
+    await this.upsert({ alias: args.alias, privateKeyHex: args.key }, "alias");
   }
 
   async get(args) {
-    const keys = await this.readFile();
-    const entry = keys.find((entry) => entry.alias === args.alias);
+    const entry = await this.findBy("alias", args.alias);
     return entry ? entry.privateKeyHex : "";
   }
 

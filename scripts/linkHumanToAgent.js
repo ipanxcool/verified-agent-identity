@@ -6,7 +6,9 @@ const {
   sendDirectMessage,
   urlFormating,
   outputSuccess,
-  formatError,
+  resolveDidEntry,
+  requireArgs,
+  runScript,
 } = require("./shared/utils");
 const { computeAttestationHash } = require("./shared/attestation");
 const { getInitializedRuntime } = require("./shared/bootstrap");
@@ -88,37 +90,23 @@ function createAuthRequestMessage(jws, recipientDid) {
 async function createPairing(challenge, didOverride) {
   const { kms, didsStorage } = await getInitializedRuntime();
 
-  const entry = didOverride
-    ? await didsStorage.find(didOverride)
-    : await didsStorage.getDefault();
-
-  if (!entry) {
-    const errorMsg = didOverride
-      ? `No DID ${didOverride} found`
-      : "No default DID found";
-    throw new Error(errorMsg);
-  }
-
+  const entry = await resolveDidEntry(didsStorage, didOverride);
   const recipientDid = entry.did;
   const signedChallenge = await signChallenge(challenge, entry, kms);
 
   return createAuthRequestMessage(signedChallenge, recipientDid);
 }
 
-async function main() {
-  try {
-    const args = parseArgs();
+module.exports = { createPairing };
 
-    if (!args.challenge || !args.to) {
-      console.error(
-        JSON.stringify({
-          success: false,
-          error:
-            "Invalid arguments. Usage: node linkHumanToAgent.js --to <sender> --challenge <json> [--did <did>]",
-        }),
-      );
-      process.exit(1);
-    }
+if (require.main === module) {
+  runScript(async () => {
+    const args = parseArgs();
+    requireArgs(
+      args,
+      ["to", "challenge"],
+      "Usage: node linkHumanToAgent.js --to <sender> --challenge <json> [--did <did>]",
+    );
 
     const challenge = JSON.parse(args.challenge);
     const url = await createPairing(challenge, args.did);
@@ -128,14 +116,5 @@ async function main() {
     );
 
     outputSuccess({ success: true });
-  } catch (error) {
-    console.error(formatError(error));
-    process.exit(1);
-  }
-}
-
-module.exports = { createPairing };
-
-if (require.main === module) {
-  main();
+  });
 }

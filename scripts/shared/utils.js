@@ -107,6 +107,49 @@ function outputSuccess(data) {
   }
 }
 
+/**
+ * Resolves a DID entry from storage by explicit DID or falls back to default.
+ * Throws if no matching entry is found.
+ */
+async function resolveDidEntry(didsStorage, didOverride) {
+  const entry = didOverride
+    ? await didsStorage.find(didOverride)
+    : await didsStorage.getDefault();
+
+  if (!entry) {
+    const errorMsg = didOverride
+      ? `No DID ${didOverride} found`
+      : "No default DID found";
+    throw new Error(errorMsg);
+  }
+
+  return entry;
+}
+
+/**
+ * Wraps a script's async main function with standard error handling.
+ * Catches errors, prints them via formatError, and exits with code 1.
+ */
+function runScript(mainFn) {
+  mainFn().catch((error) => {
+    console.error(formatError(error));
+    process.exit(1);
+  });
+}
+
+/**
+ * Validates that all required arguments are present.
+ * Exits with a usage message if any are missing.
+ */
+function requireArgs(args, requiredFields, usageMessage) {
+  const missing = requiredFields.filter((f) => !args[f]);
+  if (missing.length > 0) {
+    console.error(`Error: --${missing.join(", --")} required`);
+    console.error(usageMessage);
+    process.exit(1);
+  }
+}
+
 function urlFormating(title, url) {
   return `[${title}](${url})`;
 }
@@ -178,4 +221,7 @@ module.exports = {
   urlFormating,
   codeFormating,
   sendDirectMessage,
+  resolveDidEntry,
+  runScript,
+  requireArgs,
 };
