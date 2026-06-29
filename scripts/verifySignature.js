@@ -27,10 +27,29 @@ async function main() {
     // Create DID resolver that fetches from remote resolver
     const resolveDIDDocument = {
       resolve: async (did) => {
-        const resp = await fetch(
-          `https://resolver.privado.id/1.0/identifiers/${did}`,
-        );
-        const didResolutionRes = await resp.json();
+        let resp;
+        try {
+          resp = await fetch(
+            `https://resolver.privado.id/1.0/identifiers/${did}`,
+          );
+        } catch (err) {
+          throw new Error(
+            `DID resolution network request failed for ${did}: ${err.message}`,
+          );
+        }
+        if (!resp.ok) {
+          throw new Error(
+            `DID resolution failed for ${did}: HTTP ${resp.status} ${resp.statusText}`,
+          );
+        }
+        let didResolutionRes;
+        try {
+          didResolutionRes = await resp.json();
+        } catch (err) {
+          throw new Error(
+            `DID resolution returned invalid JSON for ${did}: ${err.message}`,
+          );
+        }
         return didResolutionRes;
       },
     };

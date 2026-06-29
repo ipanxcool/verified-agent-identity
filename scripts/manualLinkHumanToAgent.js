@@ -1,5 +1,5 @@
 const { createPairing } = require("./linkHumanToAgent");
-const { parseArgs, formatError } = require("./shared/utils");
+const { parseArgs, parseJsonArg, formatError } = require("./shared/utils");
 
 async function main() {
   try {
@@ -15,7 +15,7 @@ async function main() {
       process.exit(1);
     }
 
-    const challenge = JSON.parse(args.challenge);
+    const challenge = parseJsonArg("challenge", args.challenge);
     const url = await createPairing(challenge, args.did);
 
     console.log(url);

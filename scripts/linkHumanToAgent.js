@@ -3,6 +3,7 @@ const { CircuitId } = require("@0xpolygonid/js-sdk");
 const {
   buildEthereumAddressFromDid,
   parseArgs,
+  parseJsonArg,
   sendDirectMessage,
   urlFormating,
   outputSuccess,
@@ -120,7 +121,7 @@ async function main() {
       process.exit(1);
     }
 
-    const challenge = JSON.parse(args.challenge);
+    const challenge = parseJsonArg("challenge", args.challenge);
     const url = await createPairing(challenge, args.did);
 
     sendDirectMessage(args.to, url, (msg) =>

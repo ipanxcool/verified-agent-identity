@@ -7,6 +7,7 @@ const {
 const { getInitializedRuntime } = require("./shared/bootstrap");
 const {
   parseArgs,
+  parseJsonArg,
   formatError,
   outputSuccess,
   createDidDocument,
@@ -76,7 +77,7 @@ async function main() {
       process.exit(1);
     }
 
-    const challenge = JSON.parse(args.challenge);
+    const challenge = parseJsonArg("challenge", args.challenge);
     const tokenString = await signChallenge(challenge, entry, kms);
 
     sendDirectMessage(args.to, tokenString, codeFormating);

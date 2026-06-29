@@ -155,14 +155,39 @@ function sendDirectMessage(target, message, formatterFn) {
     safeMessage = formatterFn(safeMessage);
   }
 
-  execFileSync("openclaw", [
-    "message",
-    "send",
-    "--target",
-    target,
-    "--message",
-    safeMessage,
-  ]);
+  try {
+    execFileSync("openclaw", [
+      "message",
+      "send",
+      "--target",
+      target,
+      "--message",
+      safeMessage,
+    ]);
+  } catch (err) {
+    if (err.code === "ENOENT") {
+      throw new Error(
+        "openclaw CLI not found in PATH. Ensure it is installed and accessible.",
+      );
+    }
+    const stderr = err.stderr ? err.stderr.toString().trim() : "";
+    throw new Error(
+      `Failed to send message to ${target}: ${stderr || err.message}`,
+    );
+  }
+}
+
+/**
+ * Parses a JSON string from a CLI argument, providing a clear error on failure.
+ */
+function parseJsonArg(name, value) {
+  try {
+    return JSON.parse(value);
+  } catch (err) {
+    throw new Error(
+      `Invalid JSON in --${name} argument: ${err.message}. Received: ${value}`,
+    );
+  }
 }
 
 module.exports = {
@@ -172,6 +197,7 @@ module.exports = {
   normalizedKeyPath,
   getAuthResponseMessage,
   parseArgs,
+  parseJsonArg,
   formatError,
   outputSuccess,
   buildEthereumAddressFromDid,
